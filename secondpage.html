@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Christmas Scratch Card</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #e3f2fd, #bbdefb, #90caf9, #64b5f6);
+            color: #0d47a1;
+            overflow-x: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .container {
+            width: 90%;
+            max-width: 520px;
+            margin: 20px auto;
+            padding: 40px 30px;
+            background: rgba(255,255,255,0.7);
+            backdrop-filter: blur(15px);
+            border-radius: 25px;
+            box-shadow: 0 20px 50px rgba(100,150,220,0.3);
+            text-align: center;
+        }
+        
+        #logo {
+            width: 120px;
+            border-radius: 50%;
+            padding: 10px;
+            background: white;
+            box-shadow: 0 0 20px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+        }
+
+        h2 { font-size: 32px; color: #1565c0; margin-bottom: 10px; }
+        p { color: #1976d2; font-size: 18px; margin-bottom: 30px; }
+
+        .food-selection {
+            display: flex;
+            justify-content: center;
+            gap: 80px;
+            margin: 35px 0;
+        }
+
+        .food-option {
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .food-option input[type="radio"] {
+            transform: scale(1.8);
+            accent-color: #1976d2;
+            margin-right: 10px;
+        }
+
+        #submit-btn {
+            padding: 16px 70px;
+            font-size: 20px;
+            background: linear-gradient(45deg, #1976d2, #42a5f5);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 10px 30px rgba(25,118,210,0.4);
+            transition: 0.3s;
+        }
+
+        #submit-btn:hover { transform: translateY(-4px); }
+        #submit-btn:disabled { background: #4caf50; cursor: not-allowed; }
+
+        .scratch-section {
+            margin-top: 50px;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 1s ease;   /* ← changed */
+        }
+
+        /* Removed the fall-down animation completely */
+        .scratch-section.show {
+            opacity: 1;
+            visibility: visible;
+            /* No animation - just fade in */
+        }
+
+        #scratch-card {
+            width: 360px;
+            height: 220px;
+            margin: 30px auto;
+            position: relative;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+            border: 6px solid #fff;
+        }
+
+        #prize-canvas, #scratch-canvas {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 16px;
+        }
+
+        #scratch-canvas {
+            z-index: 2;
+            cursor: grab;
+        }
+
+        #prize-canvas {
+            z-index: 1;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <img id="logo" src="pickleImage.jpg" alt="Logo">
+        <h2>Merry Christmas!</h2>
+        <p>Select food preference to unlock your lucky scratch card</p>
+
+        <div class="food-selection">
+            <label class="food-option">
+                <input type="radio" name="food" value="veg"> Vegetarian
+            </label>
+            <label class="food-option">
+                <input type="radio" name="food" value="nonveg"> Non-Vegetarian
+            </label>
+        </div>
+
+        <button id="submit-btn" onclick="unlockScratchCard()">Submit</button>
+
+        <div class="scratch-section" id="scratch-section">
+            <h3>Scratch to Reveal Your Lucky Number!</h3>
+            <div id="scratch-card">
+                <canvas id="prize-canvas" width="360" height="220"></canvas>
+                <canvas id="scratch-canvas" width="360" height="220"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const prizeCanvas = document.getElementById('prize-canvas');
+        const prizeCtx = prizeCanvas.getContext('2d');
+        const scratchCanvas = document.getElementById('scratch-canvas');
+        const scratchCtx = scratchCanvas.getContext('2d');
+        const scratchSection = document.getElementById('scratch-section');
+        
+        // Change this number only
+        const LUCKY_NUMBER = "CHRISTMAS10";
+
+        let isDrawing = false;
+
+        function unlockScratchCard() {
+            const selected = document.querySelector('input[name="food"]:checked');
+            if (!selected) {
+                alert("Please select Vegetarian or Non-Vegetarian!");
+                return;
+            }
+
+            const btn = document.getElementById('submit-btn');
+            btn.textContent = "Now Scratch the Card!";
+            btn.disabled = true;
+            btn.style.background = "#4caf50";
+
+            // Background (light cream)
+            prizeCtx.fillStyle = "#fff8e1";
+            prizeCtx.fillRect(0, 0, 360, 220);
+
+            // Small black lucky number — clean & simple
+            prizeCtx.fillStyle = "#000000";           
+            prizeCtx.font = "bold 38px Arial";        
+            prizeCtx.textAlign = "center";
+            prizeCtx.textBaseline = "middle";
+            prizeCtx.fillText(LUCKY_NUMBER, 180, 110);
+
+            // Clean silver scratch layer — NO TEXT
+            const gradient = scratchCtx.createLinearGradient(0, 0, 360, 220);
+            gradient.addColorStop(0, "#eceff1");
+            gradient.addColorStop(0.5, "#b0bec5");
+            gradient.addColorStop(1, "#78909c");
+            scratchCtx.fillStyle = gradient;
+            scratchCtx.fillRect(0, 0, 360, 220);
+
+            // Show card - only fade in, no falling animation
+            scratchSection.classList.add('show');
+        }
+
+        // Scratching functions
+        function startScratch(e) {
+            isDrawing = true;
+        }
+
+        function stopScratch() {
+            isDrawing = false;
+        }
+
+        function scratch(e) {
+            if (!isDrawing) return;
+            e.preventDefault();
+
+            const rect = scratchCanvas.getBoundingClientRect();
+            const x = (e.clientX || e.touches[0].clientX) - rect.left;
+            const y = (e.clientY || e.touches[0].clientY) - rect.top;
+
+            scratchCtx.globalCompositeOperation = "destination-out";
+            scratchCtx.beginPath();
+            scratchCtx.arc(x, y, 40, 0, Math.PI * 2);
+            scratchCtx.fill();
+        }
+        
+        // Mouse events
+        scratchCanvas.addEventListener('mousedown', startScratch);
+        scratchCanvas.addEventListener('mouseup', stopScratch);
+        scratchCanvas.addEventListener('mouseleave', stopScratch);
+        scratchCanvas.addEventListener('mousemove', scratch);
+
+        // Touch events (for mobile)
+        scratchCanvas.addEventListener('touchstart', startScratch);
+        scratchCanvas.addEventListener('touchend', stopScratch);
+        scratchCanvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            scratch(e.touches[0]);
+        });
+    </script>
+</body>
+</html>
